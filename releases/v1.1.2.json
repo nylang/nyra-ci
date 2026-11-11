@@ -1,0 +1,6 @@
+{
+  "notes": "# Nyra SDK 1.1.2\n\nThis release brings together the language and tooling work from development milestones 1.0.6 through 1.1.2.\n\n- String interpolation, cascade calls, optional conveniences, and contextual collection literals.\n- Constexpr methods and aggregate values, named initialization, and explicit interface implementation.\n- Allocator-aware kernel containers, including FastArray, FastString, map and set cores, and sequence adaptors. Hosted stdlib keeps its collection entry points.\n- Analyzer and VS Code improvements, including better syntax recovery and editor feedback.\n- Parallel translation-unit compilation, compact worker inputs, and reuse of declaration, binding, and checking results.\n- Streaming content verification for large precompiled SDK packages.\n\nSee the release assets for the supported platforms, runtime profiles, and checksums.",
+  "schema_version": 1,
+  "source_commit": "844d7f78deaa188b76b16455c175ac09b030e057",
+  "version": "1.1.2"
+}

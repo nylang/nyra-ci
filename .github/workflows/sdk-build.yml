@@ -2,21 +2,39 @@ name: Qualify private native SDK candidates
 on:
   workflow_dispatch:
     inputs:
+      phase:
+        description: Native qualification, or target work reusing accepted native archives
+        type: choice
+        options: [native, targets, admit]
+        default: native
+        required: true
+      tag:
+        description: Reviewed release plan required by the targets phase
+        type: string
+        required: false
       source_ref:
         description: Trusted private source branch, tag, or commit (resolved once)
         type: string
         default: main
         required: true
+      hosts:
+        description: Optional native/target host subset; empty selects all four
+        type: string
+        default: ''
+        required: false
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: sdk-source-build
   cancel-in-progress: false
 jobs:
   prepare:
+    if: inputs.phase == 'native'
     runs-on: [self-hosted, macOS, ARM64, nyra-sdk, nyra-macos-arm64]
     outputs:
       source_commit: ${{ steps.source.outputs.source_commit }}
+      matrix: ${{ steps.source.outputs.matrix }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -24,21 +42,14 @@ jobs:
       - id: source
         env:
           NYRA_CI_SOURCE_REF: ${{ inputs.source_ref }}
+          NYRA_CI_HOSTS: ${{ inputs.hosts }}
         run: python3 -B scripts/prepare_source.py
   build:
+    if: inputs.phase == 'native'
     needs: prepare
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - host: darwin-arm64
-            labels: [self-hosted, macOS, ARM64, nyra-sdk, nyra-macos-arm64]
-          - host: darwin-x86_64
-            labels: [self-hosted, macOS, X64, nyra-sdk, nyra-macos-x86_64]
-          - host: linux-x86_64
-            labels: [self-hosted, Linux, X64, nyra-sdk, nyra-linux-x64]
-          - host: windows-x86_64
-            labels: [self-hosted, Windows, X64, nyra-sdk, nyra-windows-x64]
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     runs-on: ${{ matrix.labels }}
     timeout-minutes: 720
     concurrency:
@@ -86,3 +97,14 @@ jobs:
         if: success() && runner.os == 'Windows'
         shell: cmd
         run: python -B scripts/retain_assembly.py
+  targets:
+    if: inputs.phase == 'targets'
+    uses: ./.github/workflows/qualify-retained.yml
+    with:
+      tag: ${{ inputs.tag }}
+      hosts: ${{ inputs.hosts }}
+  admission:
+    if: inputs.phase == 'admit'
+    uses: ./.github/workflows/admit-native.yml
+    with:
+      tag: ${{ inputs.tag }}

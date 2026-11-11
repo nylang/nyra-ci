@@ -1,0 +1,129 @@
+{
+  "expected_native_inventory": {
+    "darwin-arm64": {
+      "compiler_units": {
+        "frontend": 471,
+        "json": 34,
+        "kernel": 85,
+        "nllvm": 11,
+        "ntest": 5,
+        "nyra": 96,
+        "package_core": 49,
+        "stdlib": 363,
+        "yaml": 84
+      },
+      "regression": 538,
+      "tool_units": {
+        "nyra": 16,
+        "nyra-analyzer": 30
+      }
+    },
+    "darwin-x86_64": {
+      "compiler_units": {
+        "frontend": 471,
+        "json": 34,
+        "kernel": 85,
+        "nllvm": 11,
+        "ntest": 5,
+        "nyra": 96,
+        "package_core": 49,
+        "stdlib": 363,
+        "yaml": 84
+      },
+      "regression": 538,
+      "tool_units": {
+        "nyra": 16,
+        "nyra-analyzer": 30
+      }
+    },
+    "linux-x86_64": {
+      "compiler_units": {
+        "frontend": 471,
+        "json": 34,
+        "kernel": 85,
+        "nllvm": 11,
+        "ntest": 5,
+        "nyra": 96,
+        "package_core": 49,
+        "stdlib": 363,
+        "yaml": 84
+      },
+      "regression": 538,
+      "tool_units": {
+        "nyra": 16,
+        "nyra-analyzer": 30
+      }
+    },
+    "windows-x86_64": {
+      "compiler_units": {
+        "frontend": 471,
+        "json": 34,
+        "kernel": 85,
+        "nllvm": 11,
+        "ntest": 5,
+        "nyra": 96,
+        "package_core": 49,
+        "stdlib": 362,
+        "yaml": 84
+      },
+      "regression": 538,
+      "tool_units": {
+        "nyra": 16,
+        "nyra-analyzer": 30
+      }
+    }
+  },
+  "managed_imports": {
+    "darwin-arm64": {
+      "archive_sha256": "3ab9b0c03a6fc56af9c4db5386fae361987b099e365b4319f655dc12e106dc26",
+      "receipt_sha256": "5ed75bede7675f220eed215142af2dfee9f0734cbb70622ac2e6f59ff5de74ad",
+      "sdk_manifest_sha256": "56e857f03b3932df4d39d0811440d170868685fd8f91c1a310397d5998c487c6"
+    },
+    "darwin-x86_64": {
+      "archive_sha256": "6c97b5c6cc73a50d99fa2c591eae2382cb28fe5b978af2f8d4463b9d805aef8d",
+      "receipt_sha256": "423abdf575ef34f0719126742503d8da4333f988cba9f5abf0662160fa05cb13",
+      "sdk_manifest_sha256": "382a1edd456a2245c26030cf1214d8e31bc0058896048a44eb44597b9aa6d4d1"
+    },
+    "linux-x86_64": {
+      "archive_sha256": "897bca18939c910ac071c3c9e42353a765e7114f65fd690781d1357c6abd6a51",
+      "receipt_sha256": "bd7452ba1b0adb14bb19b21b311cd875635a18eae5af4e3f09f1fda202942230",
+      "sdk_manifest_sha256": "44a68b4db8c7cdcdf13a6c2ebf0ba1c853baf7bfc81cad75e0a5815278c51c17"
+    },
+    "windows-x86_64": {
+      "archive_sha256": "c74d3e4d67078024f4c74ad1c4514be6bd4783e4d923bd4e6922bb8d1cc82436",
+      "receipt_sha256": "fe0ceb9181cd987a1d32c0c25c72e09d19c5e58a4b7356f73c43252de2bc0c92",
+      "sdk_manifest_sha256": "9c697e4014c36e1e10ed4add3427080c71b9e54b909a30e2d93d13cfb0abb8c0"
+    }
+  },
+  "native_control_commit": "e21ca63a286004af13a11f393b49b62cecf65805",
+  "native_qualification_run": 41227114543,
+  "native_qualification_workflow": ".github/workflows/sdk-build.yml",
+  "source_commit": "238d12ceacb479a238a9d9a878e8e1a1fc549f6a",
+  "target_continuations": {},
+  "target_imports": {
+    "darwin-arm64": {
+      "catalog_sha256": "5f9c00d4c11211b945c842e8c7d8740827798299acf3ce4122448e15c54c4483",
+      "control_commit": "5ff75ff456848441675dc93bf2f4536e55ab9770",
+      "qualification_attempt": 1,
+      "qualification_run": 41229226970
+    },
+    "darwin-x86_64": {
+      "catalog_sha256": "6a74a5a3b2d393066e9a47b29e351f760741067578312357ce4da17ac33eaa9e",
+      "control_commit": "04b8b4fb7b6b46a4a3e639725cbaadf6c37de291",
+      "qualification_attempt": 2,
+      "qualification_run": 41227243738
+    },
+    "linux-x86_64": {
+      "catalog_sha256": "b8bbb3141bf48496c76d5baed1e8829901d0089d7bbb4078a8b58049614ff66b",
+      "control_commit": "719596adee4b7e69f451be2f742fe24654b1afe1",
+      "qualification_attempt": 1,
+      "qualification_run": 41231041247
+    },
+    "windows-x86_64": {
+      "catalog_sha256": "12bcb2483979ba2909713c213154ea52cb64db597d1fd91f777709fede6932b3",
+      "control_commit": "106caac82c67dcdb540a7e0563b9447e257da5c8",
+      "qualification_attempt": 1,
+      "qualification_run": 41230063858
+    }
+  }
+}

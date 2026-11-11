@@ -20,7 +20,10 @@ def target(key, llvm, config):
     class ConfiguredTarget(Target):
         includes: tuple = ()
         def c_flags(self):
-            return super().c_flags() + [x for p in self.includes for x in ('-I', p)]
+            flags = super().c_flags()
+            if self.key.startswith('windows-'):
+                flags = [flag for flag in flags if flag != '-fPIC']
+            return flags + [x for p in self.includes for x in ('-I', p)]
     options = config.get('targets', {}).get(key, {})
     if key.startswith('android-'):
         return resolve_target(key, ndk=Path(config['ndk']), api=policy()['android_api'])
@@ -63,13 +66,26 @@ def produce():
     llvm = sdk / 'hosts' / host / 'llvm'
     config = settings()
     output = Path(build['workspace']) / 'runtimes'
-    output.mkdir()
+    output.mkdir(exist_ok='completed_profile_prefix' in build)
     lock = json.loads((sdk / 'share/nyra/source-package-lock.json').read_text())
     build_platform.SRC = snapshot / 'source/platform/src'
     build_platform.INCLUDE = snapshot / 'source/platform/include'
-    records = []
-    host_records = []
+    prefix=build.get('completed_profile_prefix', {})
+    records = list(prefix.get('targets', []))
+    host_records = list(prefix.get('host_compilation', []))
     for key in policy()['runtime_producers'][host]:
+        if key in {r['key'] for r in records}:
+            if key in ('linux-arm64','linux-riscv64','windows-arm64') and key not in {r['key'] for r in host_records}:
+                from host_compile import compile_host
+                host_records.append(compile_host(target(key,llvm,config),compiler,llvm,snapshot,Path(build['workspace'])/'bootstrap',output/'host-objects'/key,prefix.get('host_tool_prefix',{}).get(key)))
+            print('Retain complete target profile without rebuild/test: '+key,flush=True)
+            continue
+        if prefix:
+            from owned_cleanup import remove_tree
+            for path in (output/'targets'/key,output/'consumers'/key):
+                if path.exists():remove_tree(path)
+        from tools.ci.runner_storage import check_space
+        check_space(output)
         row = target(key, llvm, config)
         packages = ('kernel', 'ntest', 'stdlib') if row.hosted else ('kernel', 'ntest')
         dest = output / 'targets' / key
@@ -103,6 +119,12 @@ def produce():
             host_records.append(compile_host(row, compiler, llvm, snapshot, Path(build['workspace']) / 'bootstrap', output / 'host-objects' / key))
         records.append(dict(key=key, triple=row.triple, abi=row.abi, hosted=row.hosted,
                             packages=list(packages), **evidence))
+        # Successful consumer compilation/link/run has no remaining object or
+        # Core dump consumer. Preserve its bounded receipts and source inputs.
+        consumer = output / 'consumers' / key
+        for path in consumer.rglob('*'):
+            if path.is_file() and path.suffix in ('.o', '.obj', '.ast', '.ll', '.bc'):
+                path.unlink()
     write(output / 'catalog.json', dict(host=host, version=build['version'], source_commit=build['source_commit'],
           control_commit=os.environ['GITHUB_SHA'], targets=records, host_compilation=host_records,
           files={p.relative_to(output).as_posix(): sha(p) for p in (output / 'targets').rglob('*') if p.is_file()}))

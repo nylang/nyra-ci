@@ -82,11 +82,34 @@ def native_environment(sdk, host):
         raise ValueError('missing managed static OpenSSL provider: ' + str(provider))
     environment.update(LLVM_PREFIX=str(llvm), NYRA_GIT_OPENSSL_PREFIX=str(provider),
                        PATH=str(llvm / 'bin') + os.pathsep + environment.get('PATH', ''))
+    native_provider = cache_root() / 'nyra-providers/ngit-0.2.0-libgit2-1.9.7'
+    native_metadata = native_provider / 'provider.json'
+    if native_metadata.is_file():
+        metadata = json.loads(native_metadata.read_text())
+        if metadata.get('format') == 'nyra-ngit-native-provider-v1':
+            # Bootstrap validates every input before beginning its generations.
+            environment['NYRA_GIT_NATIVE_PROVIDER'] = str(native_provider)
     if host.startswith('darwin-'):
         environment['MACOSX_DEPLOYMENT_TARGET'] = '14.0'
     if host == 'windows-x86_64':
         cmake = Path(os.environ.get('ProgramFiles(x86)', 'C:/Program Files (x86)')) / 'Microsoft Visual Studio/2022/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake'
         environment['PATH'] = os.pathsep.join([str(cmake / 'CMake/bin'), str(cmake / 'Ninja'), environment['PATH']])
+        kits = Path(os.environ.get('ProgramFiles(x86)', 'C:/Program Files (x86)')) / 'Windows Kits/10/bin'
+        resources = sorted(kits.glob('*/x64/rc.exe'), key=lambda p: tuple(int(x) for x in p.parent.parent.name.split('.')))
+        if not resources:
+            raise ValueError('missing installed Windows SDK resource compiler')
+        include = kits.parent / 'Include' / resources[-1].parent.parent.name
+        if not (include / 'um/winver.h').is_file() or not (include / 'shared/winapifamily.h').is_file():
+            raise ValueError('matching Windows SDK resource headers are missing')
+        visual = cmake.parents[4]
+        vc = visual / 'VC/Tools/MSVC' / (visual / 'VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt').read_text().strip()
+        if not (vc / 'include/vcruntime.h').is_file():
+            raise ValueError('configured MSVC development headers are missing')
+        environment['INCLUDE'] = os.pathsep.join([str(vc / 'include'), *[str(include / name) for name in ('um', 'shared', 'ucrt', 'winrt') if (include / name).is_dir()], environment.get('INCLUDE', '')]).rstrip(os.pathsep)
+        sdk_lib = kits.parent / 'Lib' / resources[-1].parent.parent.name
+        environment['LIB'] = os.pathsep.join([str(vc / 'lib/x64'), str(sdk_lib / 'um/x64'), str(sdk_lib / 'ucrt/x64'), environment.get('LIB', '')]).rstrip(os.pathsep)
+        environment['RC'] = str(resources[-1])
+        environment['PATH'] = str(resources[-1].parent) + os.pathsep + environment['PATH']
     if host.startswith(('darwin-', 'linux-')):
         environment['NYRA_REGRESSION_MIN_TIMEOUT'] = '1800' if host.startswith('linux-') else '600'
     return environment
@@ -125,10 +148,12 @@ def build():
         receipt.update(verify_providers(host))
         environment = verify_build_tools(host, sdk)
         suffix = '.exe' if host.startswith('windows-') else ''
-        compiler = sdk / 'hosts' / host / 'bin' / ('nyrac' + suffix)
+        from transition_seed import selected_compiler
+        compiler, selection = selected_compiler(host, source, sdk, cache_root())
+        receipt['bootstrap_selection'] = selection
         bootstrap = work / 'bootstrap'
         jobs = '1' if host.startswith('darwin-') else '2' if host.startswith('linux-') else '4'
-        run([sys.executable, '-B', 'build.py', 'bootstrap', '--bootstrap-sdk', sdk,
+        run([sys.executable, '-B', 'build.py', 'bootstrap', '--seed', compiler,
              '--out-dir', bootstrap, '-j', jobs,
              '--timeout', '7200', '--regression'], source, environment)
         candidate = work / 'sdk'
@@ -140,7 +165,18 @@ def build():
         manifest = validate_sdk(candidate)
         from release_common import check_sdk
         check_sdk(manifest, {'version': manifest['version'], 'source_commit': commit}, host)
-        public = export_public(candidate, work / 'public-release', candidate=False, plan_only=False)
+        export_directory = work / 'public-release'
+        if host.startswith('windows-'):
+            # Encoded module contract filenames can approach MAX_PATH when a
+            # staging name and SDK archive stem are nested under the job root.
+            export_root = cache_root() / 'nyra-release-export'
+            export_root.mkdir(parents=True, exist_ok=True)
+            write(export_root / 'owner.json', dict(owner='Native SDK public export staging',
+                reserve_bytes=80 * 1024**3, expected_peak_bytes=3 * 1024**3,
+                cleanup='retain_assembly removes the completed run export after artifact upload'))
+            export_directory = export_root / (os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT'])
+            receipt['public_export_workspace'] = str(export_directory)
+        public = export_public(candidate, export_directory, candidate=False, plan_only=False)
         archive = Path(public['archive'])
         output = ROOT / 'public-output'
         shutil.rmtree(output, ignore_errors=True)

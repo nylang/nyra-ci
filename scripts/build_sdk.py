@@ -115,6 +115,18 @@ def native_environment(sdk, host):
     return environment
 
 
+def macos_unit_inputs(source, host):
+    if not host.startswith('darwin-'):
+        return []
+    help_text = subprocess.check_output([sys.executable, '-B', 'build.py', 'bootstrap', '--help'],
+                                        cwd=source, text=True)
+    if '--macos-unit-peer-llvm' not in help_text:
+        return []
+    peer_host = 'darwin-x86_64' if host == 'darwin-arm64' else 'darwin-arm64'
+    peer = seed_sdk(peer_host) / 'hosts' / peer_host / 'llvm'
+    return ['--macos-unit-peer-llvm', peer]
+
+
 def build():
     host = os.environ['NYRA_CI_HOST']
     if host not in HOSTS:
@@ -155,7 +167,7 @@ def build():
         jobs = '1' if host.startswith('darwin-') else '2' if host.startswith('linux-') else '4'
         run([sys.executable, '-B', 'build.py', 'bootstrap', '--seed', compiler,
              '--out-dir', bootstrap, '-j', jobs,
-             '--timeout', '7200', '--regression'], source, environment)
+             '--timeout', '7200', '--regression', *macos_unit_inputs(source, host)], source, environment)
         candidate = work / 'sdk'
         run([sys.executable, '-B', 'build.py', 'sdk', '--input-dir', bootstrap,
              '--out-dir', candidate], source, environment)

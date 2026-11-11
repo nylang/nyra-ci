@@ -12,7 +12,23 @@ import re
 import shlex
 import shutil
 import subprocess
-from release_common import ROOT, sha, write
+import tempfile
+from release_common import ROOT, checkout, sha, write
+
+
+def fetch_private_seed(commit, host, compiler, digest):
+    if not re.fullmatch(r'[a-f0-9]{40}', commit):
+        raise ValueError('invalid private transition input commit')
+    compiler.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='transition-', dir=compiler.parent) as temporary:
+        root = Path(temporary) / 'inputs'
+        if checkout(commit, root) != commit:
+            raise ValueError('private transition input checkout differs from its pin')
+        staged = root / host / compiler.name
+        if staged.is_symlink() or not staged.is_file() or sha(staged) != digest:
+            raise ValueError('private transition compiler differs from its pin: ' + host)
+        staged.chmod(0o755)
+        staged.replace(compiler)
 
 
 def selected_compiler(host, source, sdk, cache):
@@ -40,7 +56,10 @@ def selected_compiler(host, source, sdk, cache):
     if not re.fullmatch(r'[a-f0-9]{64}', digest):
         raise ValueError('invalid transition compiler checksum')
     compiler = cache / 'nyra-bootstrap-transition' / version / host / ('nyrac' + suffix)
-    if not compiler.is_file() or sha(compiler) != digest:
+    private_commit = entry.get('private_input_commit')
+    if private_commit is not None and not compiler.exists() and not compiler.is_symlink():
+        fetch_private_seed(private_commit, host, compiler, digest)
+    if compiler.is_symlink() or not compiler.is_file() or sha(compiler) != digest:
         raise ValueError('missing or changed explicit transition compiler: ' + str(compiler))
     return compiler, dict(mode='explicit-transition', source_commit=commit,
                           sha256=digest, provenance=row['provenance'])

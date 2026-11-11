@@ -101,6 +101,36 @@ class SeedAdmissionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'missing or changed'):
             self.admit()
 
+    def test_private_seed_is_verified_before_installing(self):
+        tool, data = self.transition()
+        expected = tool.read_bytes()
+        tool.unlink()
+        data['compilers']['1.0.5']['private_input_commit'] = 'b' * 40
+        (self.root / 'transitional-seeds.json').write_text(json.dumps(data))
+
+        def checkout(commit, root):
+            path = root / self.host / tool.name
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b'other compiler')
+            return commit
+
+        with patch('transition_seed.checkout', side_effect=checkout):
+            with self.assertRaisesRegex(ValueError, 'private transition compiler differs'):
+                self.admit()
+        self.assertFalse(tool.exists())
+        self.assertFalse(any(tool.parent.iterdir()))
+
+        def checkout_valid(commit, root):
+            path = root / self.host / tool.name
+            path.parent.mkdir(parents=True)
+            path.write_bytes(expected)
+            return commit
+
+        with patch('transition_seed.checkout', side_effect=checkout_valid):
+            actual, receipt = self.admit()
+        self.assertEqual(actual.read_bytes(), expected)
+        self.assertEqual(receipt['sha256'], transition_seed.sha(tool))
+
 
 if __name__ == '__main__':
     unittest.main()

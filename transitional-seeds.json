@@ -1,7 +1,8 @@
 {
   "schema_version": 1,
   "required_versions": [
-    "1.0.5"
+    "1.0.5",
+    "1.1.2"
   ],
   "compilers": {
     "1.0.5": {
@@ -47,6 +48,44 @@
             "purpose": "Explicit development G0 continuation; not a qualified or released SDK",
             "provenance": "NyraLang/data/roadmaps/m_v1.0.5/p8-runtime-20261031/summary.json",
             "original_version_stamp": "1.0.4"
+          }
+        }
+      }
+    },
+    "1.1.2": {
+      "source_commit": "05099694f1dd4102fdbaf95c8497852ae7ea0ae7",
+      "private_input_commit": "432d3468ecb98aea80775e5a7a8fe72ca0441911",
+      "hosts": {
+        "darwin-arm64": {
+          "sha256": "53f7a2076c71df8bd58270db18c09f10015ea5f207890dad243915f934fe9aeb",
+          "provenance": {
+            "mode": "locally qualified native SDK compiler G0",
+            "source_commit": "863c648d17a5c5fe1fbc6d2783b0411d71f761b3",
+            "archive_sha256": "8511835d931a61856e731545bb081b28c71564ad3977c3ed89b287e2e438d0dd"
+          }
+        },
+        "darwin-x86_64": {
+          "sha256": "f63fe6748ae88ebefc9ec889e0a90bf25646a0a8167e1dd826a3ba4801306f22",
+          "provenance": {
+            "mode": "locally qualified native SDK compiler G0",
+            "source_commit": "863c648d17a5c5fe1fbc6d2783b0411d71f761b3",
+            "archive_sha256": "97bae2d11f0a9fb053d1c2151268a73fa64072b6f1435b605a107ca937378c83"
+          }
+        },
+        "windows-x86_64": {
+          "sha256": "40f1345e3b81e9574ed30ab53d3deedf7d1db8538e8bf89bfb5a192669d4584d",
+          "provenance": {
+            "mode": "locally qualified native SDK compiler G0",
+            "source_commit": "863c648d17a5c5fe1fbc6d2783b0411d71f761b3",
+            "archive_sha256": "7b486aae0a6fa2fab5905aed36eb293533d8e55cbd44c3b3550cdf4a538a2ee0"
+          }
+        },
+        "linux-x86_64": {
+          "sha256": "db324a5da1cc816309d31b54ecc0fb565cef73cb7e3973cfe94412bd914c5449",
+          "provenance": {
+            "mode": "macOS-cross-built Linux candidate G0 only",
+            "source_commit": "863c648d17a5c5fe1fbc6d2783b0411d71f761b3",
+            "archive_sha256": "d209a5ff1ff04bfe52fc73b23811792b5f6f7a63b328ef2054271ff53d900fcd"
           }
         }
       }

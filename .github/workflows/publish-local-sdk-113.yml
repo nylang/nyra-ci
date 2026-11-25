@@ -1,0 +1,84 @@
+name: Publish qualified Nyra SDK 1.1.3
+on:
+  push:
+    branches: [codex/sdk-1.1.3-publish]
+    paths: [releases/retained-v1.1.3.json]
+permissions:
+  contents: read
+concurrency:
+  group: publish-v1.1.3
+  cancel-in-progress: false
+jobs:
+  transfer:
+    runs-on: [self-hosted, macOS, ARM64, nyra-sdk, nyra-macos-arm64]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify the reviewed binary bundle on the release runner
+        id: stage
+        shell: bash
+        run: |
+          python3 -B - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import sys
+
+          sys.path.insert(0, "scripts")
+          from build_sdk import cache_root
+          from publish_bundle import verify
+          from release_common import sha, spec
+
+          record = json.loads(Path("releases/retained-v1.1.3.json").read_text())
+          directory = cache_root() / "prequalified/1.1.3/assets"
+          if sha(directory / "release.json") != record["release_sha256"]:
+              raise ValueError("reviewed publication seal digest changed")
+          os.environ["NYRA_CI_QUALIFICATION_SHA"] = record["control_commit"]
+          verify(directory, spec("v1.1.3"), record["qualification_run"])
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"directory={directory}\n")
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: qualified-release
+          path: ${{ steps.stage.outputs.directory }}
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+  publish:
+    needs: transfer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: qualified-release
+          path: publish-input/
+      - name: Verify and publish the identical accepted archives
+        env:
+          SDK_RELEASE_TOKEN: ${{ secrets.SDK_RELEASE_TOKEN }}
+        run: |
+          python3 -B - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import sys
+
+          sys.path.insert(0, "scripts")
+          from publish_bundle import main
+          from release_common import sha
+
+          record = json.loads(Path("releases/retained-v1.1.3.json").read_text())
+          directory = Path("publish-input")
+          if sha(directory / "release.json") != record["release_sha256"]:
+              raise ValueError("transferred publication seal digest changed")
+          os.environ["NYRA_CI_QUALIFICATION_SHA"] = record["control_commit"]
+          sys.argv = ["publish_bundle.py", "--directory", str(directory), "--tag", "v1.1.3",
+                      "--qualification-run", record["qualification_run"], "--publish"]
+          main()
+          PY

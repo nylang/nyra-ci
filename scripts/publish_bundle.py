@@ -117,7 +117,11 @@ def publish(github, files, plan, tag):
     repo = github.api('')
     if repo['private'] or repo['full_name'] != policy()['public_repository']:
         raise ValueError('SDK destination must be the expected public repository')
-    body = 'Nyra SDK ' + tag + '\nSource: ' + plan['source_commit'] + '\n\n' + plan['notes'] + '\n\nQualified by CI using g1-g2-v1; exact accepted tool bytes. Runtime execution levels are recorded per target. Unsigned and not notarized.'
+    qualification = 'Qualified by CI using g1-g2-v1; exact accepted tool bytes.'
+    if plan.get('qualification_origin') == 'local-native':
+        qualification = 'Qualified on the native build hosts using g1-g2-v1 with the exact accepted tool bytes.'
+    body = ('Nyra SDK ' + tag + '\nSource: ' + plan['source_commit'] + '\n\n' + plan['notes']
+            + '\n\n' + qualification + ' Runtime execution levels are recorded per target. Unsigned and not notarized.')
     release = find_release(github, tag)
     if release is None:
         from public_docs import update

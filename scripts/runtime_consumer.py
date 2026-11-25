@@ -72,7 +72,8 @@ def accept(row, compiler, llvm, packages, out, source, config):
     elif row.key.startswith('android-'):
         command = [row.cc, *row.c_flags(), str(counter), *objects, str(platform), *row.runtime_link_flags(), '-o', str(exe)]
     elif row.key == 'linux-x86_64':
-        command = [row.cc, str(counter), *objects, str(platform), '-pthread', '-ldl', '-lm', '-o', str(exe)]
+        command = [row.cc, str(counter), '-Wl,--start-group', *objects, str(platform),
+                   '-Wl,--end-group', '-pthread', '-ldl', '-lm', '-o', str(exe)]
     else:
         root = Path(row.sysroot)
         lib = root / ('usr/lib' if 'musl' in row.key else 'lib')

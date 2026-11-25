@@ -1,6 +1,5 @@
 {
   "notes": "Nyra SDK 1.1.3 delivers the compiler fixes exercised during NyraOS integration, including worker-independent object caching and freestanding compilation fixes.",
-  "qualification_origin": "local-native",
   "schema_version": 1,
   "source_commit": "12bf66256e302eb7075459910c307331544f52e4",
   "version": "1.1.3"

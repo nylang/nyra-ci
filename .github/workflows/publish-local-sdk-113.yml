@@ -70,15 +70,17 @@ jobs:
           import sys
 
           sys.path.insert(0, "scripts")
-          from publish_bundle import main
-          from release_common import sha
+          from publish_bundle import Github, publish, verify
+          from release_common import policy, sha, spec
 
           record = json.loads(Path("releases/retained-v1.1.3.json").read_text())
           directory = Path("publish-input")
           if sha(directory / "release.json") != record["release_sha256"]:
               raise ValueError("transferred publication seal digest changed")
           os.environ["NYRA_CI_QUALIFICATION_SHA"] = record["control_commit"]
-          sys.argv = ["publish_bundle.py", "--directory", str(directory), "--tag", "v1.1.3",
-                      "--qualification-run", record["qualification_run"], "--publish"]
-          main()
+          tag = "v1.1.3"
+          plan = spec(tag)
+          files = verify(directory, plan, record["qualification_run"])
+          github = Github(policy()["public_repository"], os.environ["SDK_RELEASE_TOKEN"])
+          publish(github, files, plan | {"qualification_origin": "local-native"}, tag)
           PY

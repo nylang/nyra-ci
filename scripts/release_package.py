@@ -64,7 +64,8 @@ def assemble():
                 shutil.copytree(source / name, payload / 'targets' / key / name)
             records = relocate_packages(payload, key, lock, packages=tuple(info['packages']))
             records = package_first_layout(payload, key, records, profile='hosted' if info['hosted'] else key)
-            rows.append({k: info[k] for k in ('key', 'triple', 'abi', 'hosted', 'acceptance_level', 'consumer_executable_linked')} | {'packages': records})
+            rows.append({k: info[k] for k in ('key', 'triple', 'abi', 'hosted', 'acceptance_level', 'consumer_executable_linked')}
+                        | {'compile_and_link_verified': info['consumer_executable_linked'], 'packages': records})
             if not info['hosted']:
                 contracts = payload / 'providers'
                 contracts.mkdir(exist_ok=True)

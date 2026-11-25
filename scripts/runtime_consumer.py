@@ -11,7 +11,7 @@ from build_sdk import run
 SOURCE = '''import "stdlib:stdlib.ny";
 import "ntest:ntest.ny";
 func main() -> int32 {
-  var values: Array<int32> = Array<int32>{};
+  var values: Array<int32> = Array<int32>.New();
   values.Push(40);
   values.Push(2);
   ClearFailCount();

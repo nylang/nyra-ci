@@ -122,6 +122,10 @@ def publish(github, files, plan, tag):
         qualification = 'Qualified on the native build hosts using g1-g2-v1 with the exact accepted tool bytes.'
     body = ('Nyra SDK ' + tag + '\nSource: ' + plan['source_commit'] + '\n\n' + plan['notes']
             + '\n\n' + qualification + ' Runtime execution levels are recorded per target. Unsigned and not notarized.')
+    from public_docs import qualification_notice
+    notice = qualification_notice(plan)
+    if notice:
+        body += '\n\n' + notice
     release = find_release(github, tag)
     if release is None:
         from public_docs import update

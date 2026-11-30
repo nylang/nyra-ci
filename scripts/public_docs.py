@@ -5,6 +5,16 @@ import re
 from release_common import policy
 
 
+def qualification_notice(plan):
+    if plan['version'] != '1.1.3':
+        return ''
+    return ('macOS 1.1.3 execution was qualified on macOS 27.2 (Intel through Rosetta). '
+            'The macOS 14 deployment target is not an execution qualification for older systems. '
+            'The process-spawn helper for an explicit working directory references an API introduced '
+            'in macOS 26; that path is not qualified on earlier macOS versions. '
+            'Older-system compatibility needs a subsequent release.')
+
+
 def update(github, plan):
     version = plan['version']
     repo = github.api('')
@@ -32,12 +42,19 @@ def update(github, plan):
     if plan.get('qualification_origin') == 'local-native':
         qualification = 'Native qualification verified G1/G2 identity, complete G2 suites, and bootstrap-built tool unit suites.'
     text += qualification + ' Publication preserves accepted bytes. Runtime execution/compile-only levels are recorded per target. macOS x86_64 currently uses Rosetta. Compile-only does not establish runtime execution or a linked host SDK.\n\n'
+    notice = qualification_notice(plan)
+    if notice:
+        text += notice + '\n\n'
     text += '[Installation](INSTALL.md), [release notes](RELEASE-' + version + '.md), [acceptance](ACCEPTANCE-' + version + '.json), [license](LICENSE.txt).\n'
     installation = '# Install Nyra SDK ' + version + '\n\nDownload the archive matching your host from the release. Check its SHA-256 against SHA256SUMS, extract it, and add hosts/<host>/bin to PATH. Keep the full directory together so tools can resolve LLVM and packages.\n\nAdditional targets use the separate runtime archives listed in README.md. Their package roots are packages/kernel/package.yaml, packages/ntest/package.yaml and, for hosted targets, packages/stdlib/package.yaml. Preserve the archive layout when moving it. amd64 is x86_64; aarch64 is arm64.\n\nmacOS tools require macOS 14 or newer; Intel execution currently uses Rosetta qualification. Binaries are not Developer ID signed/notarized. Compile-only target evidence does not prove execution. Windows ARM64 consumer linking needs the matching MSVC static CRT.\n'
     acceptance = dict(version=version, source_commit=plan['source_commit'], validation_policy='g1-g2-v1',
                       hosts=policy()['hosts'], runtime_execution_required=policy()['execution_required'],
                       compile_only_targets=sorted(set(policy()['targets']) - set(policy()['execution_required'])),
                       complete_suites_repeated_at_publication=False)
+    if notice:
+        installation = installation.replace('macOS tools require macOS 14 or newer;', 'macOS binaries declare a macOS 14 deployment target;')
+        installation += '\n' + notice + '\n'
+        acceptance['qualification_limitations'] = [notice]
     documents = {'README.md': text, 'INSTALL.md': installation,
                  'RELEASE-' + version + '.md': '# Nyra SDK ' + version + '\n\n' + plan['notes'] + '\n\n' + text[text.index(qualification):],
                  'ACCEPTANCE-' + version + '.json': json.dumps(acceptance, indent=2) + '\n'}
